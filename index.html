@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04101f">
+<title>AI 배드민턴 스텝 코치</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04101f;--bg2:#0b1c33;--card:#10243f;--line:#1f3a5f;--ink:#f2f6fb;--muted:#9fb2c8;--lime:#d9f35a;--good:#22c55e;--warn:#f59e0b;--info:#3b82f6;--gray:#64748b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 18px;font-weight:700;color:var(--ink);background:var(--card)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{max-width:1240px;margin:0 auto;padding:28px 16px 40px}
+#home h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;font-weight:900}
+#home h1 span{color:var(--lime)}
+.lead{color:var(--muted);margin:10px 0 24px;font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:10px;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:var(--lime)}
+.card svg{width:100%;height:150px;background:var(--bg2);border-radius:14px}
+.card b{font-size:24px}
+.card .tag{align-self:flex-start;background:var(--lime);color:#04101f;border-radius:99px;padding:2px 12px;font-size:14px}
+.card .tag.alt{background:#8b5cf6;color:#fff}
+.card p{margin:0;color:var(--muted);font-size:15px;font-weight:400}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:22px}
+.guide div{background:var(--bg2);border-radius:16px;padding:14px 16px;color:var(--muted);font-size:15px}
+.guide b{color:var(--ink);display:block;font-size:17px}
+</style>
+<section id="home">
+  <h1>AI 배드민턴 <span>스텝 코치</span></h1>
+  <p class="lead">카메라 앞에서 스텝을 하면 AI가 관절을 찾아 실시간으로 자세를 알려 줘요.</p>
+  <div class="cards" id="cards"></div>
+  <div class="guide">
+    <div><b>📱 카메라 놓기</b>기기를 허리 높이에 세우고 2~3걸음 뒤로 물러나 머리부터 발끝까지 보이게 하세요.</div>
+    <div><b>↔ 찍는 방향</b>준비 자세·런지는 옆에서, 사이드 스텝은 정면에서 찍어야 정확해요.</div>
+    <div><b>🔒 개인정보</b>영상은 이 기기 안에서만 처리되고 저장·전송되지 않아요.</div>
+  </div>
+  <footer style="width:100%; margin-top:40px; padding:16px 0; text-align:center; font-size:13px; color:#9fb2c8; border-top:1px solid #1f3a5f;">
+    <span>© 영파여자중학교 교육용 웹앱 · 제작: 김혜미</span> |
+    <a href="https://sites.google.com/youngpa.sen.ms.kr/webapp-privacy" target="_blank" rel="noopener" style="color:#7cb8f0; font-weight:600; text-decoration:underline;">개인정보처리방침</a>
+  </footer>
+</section>
+
+<style>
+#coach{position:fixed;inset:0;background:#000;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(4,16,31,.92);flex-wrap:wrap}
+.top .name{font-weight:900;font-size:22px;margin-right:auto}
+.top .name small{display:block;font-size:13px;color:var(--muted);font-weight:400}
+.score{background:var(--card);border-radius:14px;padding:4px 16px;text-align:center;line-height:1.2}
+.score b{font-size:30px;color:var(--lime)}
+.score small{display:block;font-size:12px;color:var(--muted)}
+.stage{position:relative;overflow:hidden;display:grid;place-items:center}
+#cv{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+.center{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:rgba(4,16,31,.75);font-size:22px;font-weight:700}
+.gauges{position:absolute;left:12px;top:12px;display:grid;gap:10px;width:min(300px,44vw)}
+.g{background:rgba(4,16,31,.82);border-radius:14px;padding:10px 12px}
+.g .h{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.g .v{font-size:28px;font-weight:900;line-height:1.1}
+.g .tr{position:relative;height:12px;background:#1e293b;border-radius:6px;margin-top:6px}
+.g .band{position:absolute;top:0;bottom:0;background:rgba(34,197,94,.45);border-radius:6px}
+.g .pin{position:absolute;top:-4px;width:6px;height:20px;border-radius:3px;background:#fff;transform:translateX(-3px);transition:left .1s}
+.hold{position:absolute;right:12px;top:12px;width:110px;height:110px}
+.flash{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:clamp(40px,8vw,88px);font-weight:900;text-shadow:0 4px 20px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
+.banner{padding:14px 18px;display:flex;align-items:center;gap:16px;background:var(--gray);transition:background .2s}
+.my{position:absolute;right:12px;top:12px;bottom:12px;width:min(380px,50vw);overflow-y:auto;background:rgba(4,16,31,.9);border-radius:16px;padding:14px}
+.my h3{margin:0;font-size:20px}
+.my .mh{color:var(--muted);font-size:14px;margin:4px 0 10px}
+.mr{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px}
+.mr .a{display:flex;gap:6px;align-items:center}
+.mr input{flex:1;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
+.mr .n{font-size:14px;color:var(--muted);white-space:nowrap}
+.mr button{min-height:44px;padding:6px 12px;font-size:15px}
+.mr .rec{background:var(--lime);color:#04101f}
+.mr .del{background:#334155}
+.mr .cb{height:10px;background:#1e293b;border-radius:5px;margin-top:8px;overflow:hidden}
+.mr .cf{height:100%;width:0;background:var(--good);transition:width .1s}
+.mbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.mbtn button,.mbtn .fl{min-height:44px;padding:8px 12px;font-size:15px;background:var(--card);border-radius:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center}
+.banner .st{font-size:16px;font-weight:700;background:rgba(0,0,0,.22);border-radius:99px;padding:4px 14px;white-space:nowrap}
+.banner .msg{font-size:clamp(26px,4vw,44px);font-weight:900;line-height:1.15}
+.banner.good{background:var(--good)}.banner.warn{background:var(--warn);color:#1a1200}.banner.info{background:var(--info)}
+</style>
+<section id="coach" class="hide">
+  <div class="top">
+    <button id="back">← 처음</button>
+    <div class="name" id="cName">준비 자세<small id="cGoal"></small></div>
+    <div class="score"><b id="sGood">0</b><small id="sLabel">바른 자세</small></div>
+    <div class="score"><b id="sRate">-</b><small>바른 자세 비율</small></div>
+    <button id="voice">🔊 소리 켬</button>
+    <button id="reset">다시</button>
+    <button id="end" style="background:var(--lime);color:#04101f">끝내기</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="1280" height="720"></canvas>
+    <div class="gauges" id="gauges"></div>
+    <svg class="hold hide" id="hold" viewBox="0 0 110 110"><circle cx="55" cy="55" r="46" fill="rgba(4,16,31,.82)" stroke="#1e293b" stroke-width="10"/><circle id="holdArc" cx="55" cy="55" r="46" fill="none" stroke="#22c55e" stroke-width="10" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 55 55)"/><text id="holdTxt" x="55" y="63" text-anchor="middle" fill="#fff" font-size="26" font-weight="900">0.0</text></svg>
+    <div class="my hide" id="myPanel">
+      <h3>우리 모둠 AI 학습시키기</h3>
+      <p class="mh">자세마다 <b>모으기</b>를 누르면 3초 뒤 5초 동안 예시를 모아요. 자세마다 30개 이상 모으면 AI가 판단을 시작해요.</p>
+      <div id="myRows"></div>
+      <div class="mbtn"><button id="myAdd">+ 자세 추가</button><button id="mySave">파일로 저장</button><label class="fl">파일 불러오기<input id="myLoad" type="file" accept=".json" hidden></label><button id="myClear">전체 지우기</button></div>
+    </div>
+    <div class="flash" id="flash"></div>
+    <div class="center" id="center">카메라와 AI를 준비하는 중…</div>
+  </div>
+  <div class="banner" id="banner"><span class="st" id="bSt">준비</span><span class="msg" id="bMsg">잠시만 기다려 주세요</span></div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px;z-index:5}
+.box{background:var(--bg2);border:2px solid var(--line);border-radius:22px;padding:24px;width:min(560px,100%)}
+.box h2{margin:0 0 8px;font-size:26px}
+.box p{color:var(--muted);margin:0 0 14px}
+.box input{width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.box .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.sum div{background:var(--card);border-radius:14px;padding:12px;text-align:center}
+.sum b{display:block;font-size:34px;color:var(--lime)}
+.err{color:#fca5a5;font-weight:700;margin-top:10px}
+</style>
+
+<div class="modal hide" id="sumModal"><div class="box">
+  <h2 id="sumTitle">오늘의 기록</h2>
+  <div class="sum" id="sumGrid"></div>
+  <p id="sumTip"></p>
+  <div class="row"><button id="sumAgain" style="background:var(--lime);color:#04101f">한 번 더</button><button id="sumHome">처음으로</button></div>
+</div></div>
+
+<script type="module">
+import {PoseLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===== 판단 기준 (선생님이 숫자만 바꿔서 조정 가능) ===== */
+const C={
+  ready:{kneeMax:160,kneeMin:95,leanMin:5,leanMax:45,holdSec:3},
+  lunge:{downAt:135,upAt:155,kneeGood:115,leanMax:35},
+  side:{downAt:145,upAt:160,kneeGood:130,widthGood:1.8,leanMax:25}
+};
+
+const fig=(legs,body)=>`<svg viewBox="0 0 200 150"><line x1="10" y1="135" x2="190" y2="135" stroke="#1f3a5f" stroke-width="3"/><g stroke="#d9f35a" stroke-width="7" stroke-linecap="round" fill="none">${body}${legs}</g></svg>`;
+const STEPS={
+  ready:{name:'준비 자세',view:'옆에서 찍기',goal:'무릎을 살짝 굽히고 상체를 조금 앞으로, 3초 버티기',type:'hold',
+    svg:fig('<polyline points="95,80 110,105 100,133"/><polyline points="95,80 85,107 82,133"/>','<circle cx="112" cy="30" r="11" fill="#d9f35a"/><line x1="108" y1="42" x2="95" y2="80"/><polyline points="104,52 125,70 138,60"/>')},
+  lunge:{name:'런지 스텝',view:'옆에서 찍기',goal:'한 발을 앞으로 크게 뻗어 무릎 굽히기',type:'rep',
+    svg:fig('<polyline points="100,82 135,100 140,133"/><polyline points="100,82 70,108 45,133"/>','<circle cx="104" cy="30" r="11" fill="#d9f35a"/><line x1="103" y1="42" x2="100" y2="82"/><polyline points="102,55 135,60 160,50"/>')},
+  side:{name:'사이드 스텝',view:'정면에서 찍기',goal:'옆으로 넓게 벌리고 한쪽 무릎 굽히기',type:'rep',
+    svg:fig('<polyline points="100,85 135,108 150,133"/><line x1="100" y1="85" x2="45" y2="133"/>','<circle cx="104" cy="32" r="11" fill="#d9f35a"/><line x1="103" y1="44" x2="100" y2="85"/><polyline points="70,62 102,55 135,62"/>')},
+  my:{name:'우리 모둠 AI 만들기',view:'직접 학습',goal:'자세 예시를 모아 AI를 직접 학습시키고 테스트해요',type:'my',
+    svg:`<svg viewBox="0 0 200 150"><g fill="none" stroke="#8b5cf6" stroke-width="5"><rect x="55" y="30" width="90" height="70" rx="12"/><circle cx="85" cy="62" r="8" fill="#8b5cf6"/><circle cx="115" cy="62" r="8" fill="#8b5cf6"/><line x1="100" y1="12" x2="100" y2="30"/><circle cx="100" cy="10" r="5"/><line x1="70" y1="120" x2="130" y2="120"/></g></svg>`}
+};
+$('cards').innerHTML=Object.entries(STEPS).map(([k,s])=>`<button class="card" data-k="${k}">${s.svg}<span class="tag${k==='my'?' alt':''}">${s.view}</span><b>${s.name}</b><p>${s.goal}</p></button>`).join('');
+
+/* ===== 상태 문구 (정보 수업의 클래스 이름과 같게) ===== */
+const MSG={
+  good:{st:'바른 자세',msg:'좋아요! 그대로!',cls:'good',say:'좋아요'},
+  knee:{st:'무릎이 펴진 자세',msg:'무릎을 더 굽혀요',cls:'warn',say:'무릎을 더 굽혀요'},
+  lean:{st:'상체가 숙여진 자세',msg:'상체를 세우고 앞을 봐요',cls:'warn',say:'상체를 세워요'},
+  deep:{st:'너무 낮은 자세',msg:'조금만 일어나요',cls:'warn',say:'조금만 일어나요'},
+  wide:{st:'보폭이 좁아요',msg:'옆으로 더 넓게 벌려요',cls:'warn',say:'더 넓게 벌려요'},
+  idleL:{st:'준비',msg:'앞으로 크게 한 발!',cls:'info',say:''},
+  idleS:{st:'준비',msg:'옆으로 크게 한 발!',cls:'info',say:''},
+  none:{st:'몸이 안 보여요',msg:'2~3걸음 뒤로, 온몸이 보이게',cls:'',say:''},
+  wait:{st:'확인 중',msg:'자세를 잠시 유지해요',cls:'',say:''},
+  rec:{st:'📸 모으는 중',msg:'',cls:'info',say:''},
+  cd:{st:'곧 시작',msg:'자세를 잡아요!',cls:'info',say:''},
+  needData:{st:'학습 전',msg:'자세마다 예시를 30개 이상 모아요',cls:'',say:''}
+};
+
+/* ===== 상태 ===== */
+let mode='ready',landmarker=null,video=null,stream=null,running=false,raf=0;
+let voiceOn=true,lastSay=0,shownKey='',candKey='',candT=0,lastT=0;
+let goodN=0,totalN=0,goodTime=0,activeTime=0,hold=0,badT=0,phase='up',rep=null,flashUntil=0;
+let sm={kL:180,kR:180,lean:0,w:1};
+let my=[],myConf=[],cd=null,rec=null,MIN=30;
+const cv=$('cv'),ctx=cv.getContext('2d');
+
+/* ===== 계산 ===== */
+const P=(l,i)=>({x:l[i].x*cv.width,y:l[i].y*cv.height,v:l[i].visibility??1});
+function ang(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1);return Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI}
+const ema=(o,n,a=0.45)=>o+(n-o)*a;
+
+function measure(l){
+  const s=[11,12,23,24].map(i=>P(l,i));
+  const legL=[23,25,27].map(i=>P(l,i)),legR=[24,26,28].map(i=>P(l,i));
+  const visL=Math.min(...legL.map(p=>p.v))>0.5,visR=Math.min(...legR.map(p=>p.v))>0.5;
+  if(Math.min(...s.map(p=>p.v))<0.5||(!visL&&!visR))return null;
+  if(visL)sm.kL=ema(sm.kL,ang(...legL));
+  if(visR)sm.kR=ema(sm.kR,ang(...legR));
+  const sh={x:(s[0].x+s[1].x)/2,y:(s[0].y+s[1].y)/2},hp={x:(s[2].x+s[3].x)/2,y:(s[2].y+s[3].y)/2};
+  sm.lean=ema(sm.lean,Math.atan2(Math.abs(sh.x-hp.x),Math.max(1,hp.y-sh.y))*180/Math.PI);
+  const shW=Math.hypot(s[0].x-s[1].x,s[0].y-s[1].y)||1;
+  sm.w=ema(sm.w,Math.abs(P(l,27).x-P(l,28).x)/shW);
+  const ks=[visL?sm.kL:null,visR?sm.kR:null].filter(v=>v!==null);
+  return{kMin:Math.min(...ks),kMax:Math.max(...ks),lean:sm.lean,w:sm.w,visL,visR};
+}
+
+/* ===== 판단 ===== */
+function judge(m,dt,now){
+  if(mode==='ready'){
+    const c=C.ready;let k='good';
+    if(m.lean>c.leanMax)k='lean';else if(m.kMax>c.kneeMax)k='knee';else if(m.kMin<c.kneeMin)k='deep';
+    if(k==='good'){hold+=dt;badT=0;if(hold>=c.holdSec){goodN++;totalN++;hold=0;flash('⭕ 3초 성공!','#22c55e','성공');}}
+    else{badT+=dt;if(badT>0.3)hold=0}
+    return k;
+  }
+  const c=C[mode];const side=mode==='side';
+  if(phase==='up'&&m.kMin<c.downAt){phase='down';rep={k:m.kMin,lean:m.lean,w:m.w}}
+  if(phase==='down'){
+    rep.k=Math.min(rep.k,m.kMin);rep.lean=Math.max(rep.lean,m.lean);rep.w=Math.max(rep.w,m.w);
+    if(m.kMin>c.upAt){
+      phase='up';totalN++;
+      let why=rep.lean>c.leanMax?'lean':(side&&rep.w<c.widthGood)?'wide':rep.k>c.kneeGood?'knee':'good';
+      if(why==='good'){goodN++;flash('⭕ 바른 자세!','#22c55e','바른 자세')}
+      else flash('❌ '+MSG[why].st,'#f59e0b',MSG[why].say);
+      return 'idle';
+    }
+    if(m.lean>c.leanMax)return 'lean';
+    if(side&&m.w<c.widthGood)return 'wide';
+    if(m.kMin>c.kneeGood)return 'knee';
+    return 'good';
+  }
+  return 'idle';
+}
+
+function flash(text,color,say){const f=$('flash');f.textContent=text;f.style.color=color;flashUntil=performance.now()+1300;speak(say,true)}
+
+function speak(t,force){
+  if(!voiceOn||!t||!('speechSynthesis' in window))return;
+  const n=performance.now();if(!force&&n-lastSay<2200)return;
+  lastSay=n;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;speechSynthesis.speak(u);
+}
+
+function showStatus(key,now){
+  if(key==='idle')key=mode==='side'?'idleS':'idleL';
+  if(key!==candKey){candKey=key;candT=now;return}
+  if(key===shownKey||now-candT<200)return;
+  shownKey=key;
+  const m=MSG[key]||key;
+  $('banner').className='banner '+m.cls;$('bSt').textContent=m.st;$('bMsg').textContent=m.msg;
+  if(m.cls==='warn'||key==='good')speak(m.say);
+}
+
+/* ===== 게이지 ===== */
+function gaugeDefs(){
+  if(mode==='ready')return[{id:'k',t:'무릎 각도',u:'°',min:60,max:180,lo:C.ready.kneeMin,hi:C.ready.kneeMax},{id:'l',t:'상체 기울기',u:'°',min:0,max:90,lo:C.ready.leanMin,hi:C.ready.leanMax}];
+  if(mode==='lunge')return[{id:'k',t:'앞 무릎 각도',u:'°',min:60,max:180,lo:60,hi:C.lunge.kneeGood},{id:'l',t:'상체 기울기',u:'°',min:0,max:90,lo:0,hi:C.lunge.leanMax}];
+  if(mode==='side')return[{id:'k',t:'굽힌 무릎 각도',u:'°',min:60,max:180,lo:60,hi:C.side.kneeGood},{id:'w',t:'보폭 (어깨너비의 몇 배)',u:'배',min:0,max:3,lo:C.side.widthGood,hi:3},{id:'l',t:'상체 기울기',u:'°',min:0,max:90,lo:0,hi:C.side.leanMax}];
+  return [];
+}
+function buildGauges(){
+  $('gauges').innerHTML=gaugeDefs().map(g=>{const p=v=>(v-g.min)/(g.max-g.min)*100;return `<div class="g"><div class="h"><span>${esc(g.t)}</span><span>목표 ${g.lo}~${g.hi}${g.u}</span></div><div class="v" id="gv_${g.id}">-</div><div class="tr"><div class="band" style="left:${p(g.lo)}%;width:${p(g.hi)-p(g.lo)}%"></div><div class="pin" id="gp_${g.id}" style="left:0"></div></div></div>`}).join('');
+}
+function setGauge(id,v,min,max,u,dec=0){const e=$('gv_'+id);if(!e)return;e.textContent=v.toFixed(dec)+u;$('gp_'+id).style.left=Math.max(0,Math.min(100,(v-min)/(max-min)*100))+'%'}
+
+/* ===== 그리기 ===== */
+const LINKS=[[11,12,'t'],[11,23,'t'],[12,24,'t'],[23,24,'t'],[11,13,'a'],[13,15,'a'],[12,14,'a'],[14,16,'a'],[23,25,'L'],[25,27,'L'],[27,31,'L'],[24,26,'R'],[26,28,'R'],[28,32,'R']];
+function draw(l,key){
+  ctx.save();ctx.translate(cv.width,0);ctx.scale(-1,1);ctx.drawImage(video,0,0,cv.width,cv.height);ctx.restore();
+  if(!l)return;
+  const X=i=>(1-l[i].x)*cv.width,Y=i=>l[i].y*cv.height;
+  const bad={t:key==='lean',L:key==='knee'||key==='wide'||key==='deep',R:key==='knee'||key==='wide'||key==='deep'};
+  const col=g=>g==='a'?'rgba(255,255,255,.7)':bad[g]?'#f59e0b':(key==='good'?'#22c55e':'#ffffff');
+  ctx.lineCap='round';ctx.lineWidth=Math.max(6,cv.width/150);
+  for(const [a,b,g] of LINKS){if((l[a].visibility??1)<0.5||(l[b].visibility??1)<0.5)continue;ctx.strokeStyle=col(g);ctx.beginPath();ctx.moveTo(X(a),Y(a));ctx.lineTo(X(b),Y(b));ctx.stroke()}
+  for(const i of [11,12,23,24,25,26,27,28]){if((l[i].visibility??1)<0.5)continue;ctx.fillStyle='#d9f35a';ctx.beginPath();ctx.arc(X(i),Y(i),cv.width/110,0,7);ctx.fill()}
+  {
+    ctx.font=`900 ${Math.round(cv.width/28)}px "Noto Sans KR",sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.fillStyle='#fff';
+    for(const [i,v] of [[25,sm.kL],[26,sm.kR]]){if((l[i].visibility??1)<0.5)continue;const t=Math.round(v)+'°',x=X(i)+cv.width/50,y=Y(i);ctx.strokeText(t,x,y);ctx.fillText(t,x,y)}
+  }
+}
+
+/* ===== 우리 모둠 AI 만들기 (가까운 예시 찾기 방식, k-최근접 이웃) ===== */
+const MYKEY='stepcoach:my';
+function kindOf(n){
+  if(/바른|올바른|정자세|좋은|good|correct/i.test(n))return 'good';
+  if(/무릎|knee/i.test(n))return 'knee';
+  if(/상체|허리|숙|back|lean/i.test(n))return 'lean';
+  if(/없음|배경|none|background/i.test(n))return 'none';
+  return null;
+}
+function feat(l){
+  const ar=cv.width/cv.height,pt=i=>[l[i].x*ar,l[i].y];
+  const hip=[(pt(23)[0]+pt(24)[0])/2,(pt(23)[1]+pt(24)[1])/2],sh=[(pt(11)[0]+pt(12)[0])/2,(pt(11)[1]+pt(12)[1])/2];
+  const s=Math.hypot(sh[0]-hip[0],sh[1]-hip[1])||1,f=[];
+  for(const i of [11,12,13,14,15,16,23,24,25,26,27,28]){const p=pt(i);f.push((p[0]-hip[0])/s,(p[1]-hip[1])/s)}
+  f.push(sm.kL/90,sm.kR/90,sm.lean/30);
+  return f.map(v=>Math.round(v*1000)/1000);
+}
+function knn(f){
+  const all=[];
+  my.forEach((c,ci)=>{if(c.samples.length<MIN)return;for(const s of c.samples){let d=0;for(let j=0;j<f.length;j++){const e=f[j]-(s[j]||0);d+=e*e}all.push([d,ci])}});
+  all.sort((a,b)=>a[0]-b[0]);
+  const k=Math.min(9,all.length),v=my.map(()=>0);
+  for(let j=0;j<k;j++)v[all[j][1]]++;
+  return v.map(x=>k?x/k:0);
+}
+function myStep(l,m,now){
+  if(cd){
+    const left=Math.ceil((cd.end-now)/1000);
+    $('flash').textContent=left>0?left:'';$('flash').style.color='#d9f35a';flashUntil=now+200;
+    if(now>=cd.end){rec={i:cd.i,end:now+5000,last:0};cd=null;speak('시작',true)}
+    return 'cd';
+  }
+  if(!m)return 'none';
+  if(rec){
+    if(now-rec.last>=100){my[rec.i].samples.push(feat(l));rec.last=now;updCounts()}
+    if(now>=rec.end){rec=null;saveMy();flash('✅ 모으기 완료','#22c55e','완료')}
+    return 'rec';
+  }
+  if(my.filter(c=>c.samples.length>=MIN).length<2){myConf=my.map(()=>0);updConf();return 'needData'}
+  const p=knn(feat(l));
+  myConf=my.map((c,i)=>ema(myConf[i]||0,p[i],0.35));updConf();
+  let top=0;myConf.forEach((v,i)=>{if(v>myConf[top])top=i});
+  if(myConf[top]<0.6)return 'wait';
+  const n=my[top].name,k=kindOf(n);
+  if(k)return k;
+  MSG['my_'+n]={st:'AI 판단',msg:n,cls:'info',say:n};
+  return 'my_'+n;
+}
+/* ===== 루프 ===== */
+function loop(){
+  if(!running)return;
+  const now=performance.now(),dt=lastT?Math.min(0.1,(now-lastT)/1000):0;lastT=now;
+  if(video.readyState>=2){
+    const res=landmarker.detectForVideo(video,now);
+    const l=res.landmarks&&res.landmarks[0];
+    let key='none',m=null;
+    if(l)m=measure(l);
+    if(m)activeTime+=dt;
+    if(mode==='my')key=myStep(l,m,now);
+    else if(m){
+      key=judge(m,dt,now);
+      setGauge('k',mode==='ready'?m.kMax:m.kMin,60,180,'°');setGauge('l',m.lean,0,90,'°');setGauge('w',m.w,0,3,'배',1);
+    }
+    if(m&&key==='good')goodTime+=dt;
+    draw(l,key);
+    showStatus(key,now);
+    if(key==='rec'&&rec)$('bMsg').textContent=`'${my[rec.i].name}' 자세 유지! ${my[rec.i].samples.length}개`;
+    if(key==='cd'&&cd)$('bMsg').textContent=`'${my[cd.i].name}' 자세를 잡아요!`;
+    const hv=mode==='ready';$('hold').classList.toggle('hide',!hv);
+    if(hv){$('holdArc').setAttribute('stroke-dashoffset',289*(1-Math.min(1,hold/C.ready.holdSec)));$('holdTxt').textContent=hold.toFixed(1)}
+    $('flash').style.opacity=now<flashUntil?1:0;
+    if(mode!=='my')$('sGood').textContent=mode==='ready'?goodN:`${goodN}/${totalN}`;
+    $('sRate').textContent=activeTime>1?Math.round(goodTime/activeTime*100)+'%':'-';
+  }
+  raf=requestAnimationFrame(loop);
+}
+
+/* ===== 시작/종료 ===== */
+async function initPose(){
+  if(landmarker)return;
+  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const opt=d=>({baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:d},runningMode:"VIDEO",numPoses:1});
+  try{landmarker=await PoseLandmarker.createFromOptions(vision,opt("GPU"))}catch(e){landmarker=await PoseLandmarker.createFromOptions(vision,opt("CPU"))}
+}
+function resetStats(){goodN=0;totalN=0;goodTime=0;activeTime=0;hold=0;phase='up';rep=null;shownKey='';candKey='';cd=null;rec=null}
+
+async function start(k){
+  mode=k;const s=STEPS[k];
+  $('home').classList.add('hide');$('coach').classList.remove('hide');
+  $('cName').firstChild.textContent=s.name;$('cGoal').textContent=s.view+' · '+s.goal;
+  $('sLabel').textContent=k==='ready'?'3초 성공':k==='my'?'모은 예시':'바른 자세 / 전체';
+  resetStats();buildGauges();
+  $('myPanel').classList.toggle('hide',k!=='my');$('gauges').classList.toggle('hide',k==='my');if(k==='my')renderMy();
+  $('center').classList.remove('hide');$('center').textContent='카메라와 AI를 준비하는 중…';
+  try{
+    await initPose();
+    if(!stream){stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});
+      video=document.createElement('video');video.playsInline=true;video.muted=true;video.srcObject=stream;await video.play();}
+    cv.width=video.videoWidth||1280;cv.height=video.videoHeight||720;
+    $('center').classList.add('hide');running=true;lastT=0;loop();
+    speak(s.name+' 시작',true);
+  }catch(e){
+    $('center').innerHTML='카메라나 AI를 켤 수 없어요.<br><span style="font-size:17px;font-weight:400">주소창 옆 카메라 권한을 “허용”으로 바꾸고, 인터넷 연결을 확인한 뒤 다시 시도하세요.</span>';
+  }
+}
+function stop(){running=false;cancelAnimationFrame(raf);if('speechSynthesis' in window)speechSynthesis.cancel()}
+function goHome(){stop();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('coach').classList.add('hide');$('sumModal').classList.add('hide');$('home').classList.remove('hide')}
+
+$('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;
+  start(b.dataset.k)});
+$('back').onclick=goHome;
+$('reset').onclick=()=>{resetStats();sm={kL:180,kR:180,lean:0,w:1}};
+$('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊 소리 켬':'🔇 소리 끔';if(!voiceOn&&'speechSynthesis' in window)speechSynthesis.cancel()};
+$('end').onclick=()=>{
+  stop();
+  const rate=activeTime>1?Math.round(goodTime/activeTime*100):0;
+  const cells=mode==='ready'?[['3초 성공',goodN+'회'],['바른 자세 비율',rate+'%'],['운동 시간',Math.round(activeTime)+'초']]
+    :mode==='my'?[['자세 종류',my.length+'개'],['모은 예시',my.reduce((a,c)=>a+c.samples.length,0)+'개'],['바른 자세 비율',rate+'%']]
+    :[['바른 자세',goodN+'회'],['전체 시도',totalN+'회'],['정확도',(totalN?Math.round(goodN/totalN*100):0)+'%']];
+  $('sumTitle').textContent=STEPS[mode].name+' 기록';
+  $('sumGrid').innerHTML=cells.map(c=>`<div><b>${esc(c[1])}</b>${esc(c[0])}</div>`).join('');
+  $('sumTip').textContent='학습지에 기록을 옮겨 적고, 다음 목표를 세워 보세요.';
+  $('sumModal').classList.remove('hide');
+};
+$('sumAgain').onclick=()=>{$('sumModal').classList.add('hide');resetStats();running=true;lastT=0;loop()};
+$('sumHome').onclick=goHome;
+
+/* ===== 우리 모둠 AI 화면 ===== */
+function loadMy(){
+  try{my=JSON.parse(localStorage.getItem(MYKEY))}catch(e){my=null}
+  if(!Array.isArray(my)||!my.length)my=['바른 자세','무릎이 펴진 자세','상체가 숙여진 자세'].map(n=>({name:n,samples:[]}));
+  myConf=my.map(()=>0);
+}
+function saveMy(){try{localStorage.setItem(MYKEY,JSON.stringify(my))}catch(e){}}
+function renderMy(){
+  $('myRows').innerHTML=my.map((c,i)=>`<div class="mr"><div class="a"><input data-i="${i}" value="${esc(c.name)}" aria-label="자세 이름"><span class="n" id="mn${i}"></span></div>
+    <div class="a" style="margin-top:6px;flex-wrap:wrap"><button class="rec" data-r="${i}">📸 모으기</button><button class="del" data-d="${i}">예시 지우기</button>${my.length>2?`<button class="del" data-x="${i}">자세 삭제</button>`:''}</div>
+    <div class="cb"><div class="cf" id="mc${i}"></div></div></div>`).join('');
+  myConf=my.map(()=>0);updCounts();
+}
+function updCounts(){
+  my.forEach((c,i)=>{const e=$('mn'+i);if(!e)return;const n=c.samples.length;e.textContent=n+'개'+(n<MIN?' (부족)':'');e.style.color=n<MIN?'#fbbf24':'#86efac'});
+  if(mode==='my')$('sGood').textContent=my.reduce((a,c)=>a+c.samples.length,0);
+}
+function updConf(){my.forEach((c,i)=>{const e=$('mc'+i);if(e)e.style.width=Math.round((myConf[i]||0)*100)+'%'})}
+function twice(b,label,fn){
+  if(b.dataset.c==='1'){b.dataset.c='';b.textContent=label;fn();return}
+  b.dataset.c='1';b.textContent='한 번 더 누르면 지워져요';setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent=label}},3000);
+}
+$('myRows').addEventListener('input',e=>{const i=e.target.dataset.i;if(i===undefined)return;my[i].name=e.target.value.trim()||('자세 '+(+i+1));shownKey='';saveMy()});
+$('myRows').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r!==undefined){if(cd||rec||!running)return;cd={i:+b.dataset.r,end:performance.now()+3000};speak('3초 뒤 시작',true);return}
+  if(b.dataset.d!==undefined){const i=+b.dataset.d;twice(b,'예시 지우기',()=>{my[i].samples=[];saveMy();updCounts()});return}
+  if(b.dataset.x!==undefined){const i=+b.dataset.x;twice(b,'자세 삭제',()=>{my.splice(i,1);saveMy();renderMy()})}
+});
+$('myAdd').onclick=()=>{my.push({name:'새 자세 '+(my.length+1),samples:[]});saveMy();renderMy()};
+$('myClear').onclick=()=>twice($('myClear'),'전체 지우기',()=>{my.forEach(c=>c.samples=[]);saveMy();updCounts()});
+$('mySave').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(my)],{type:'application/json'}));
+  a.download='우리모둠_AI_데이터.json';document.body.appendChild(a);a.click();a.remove();
+};
+$('myLoad').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());
+    if(!Array.isArray(d)||!d.every(c=>typeof c.name==='string'&&Array.isArray(c.samples)))throw 0;
+    my=d;saveMy();renderMy();flash('✅ 불러오기 완료','#22c55e','');
+  }catch(_){flash('❌ 이 프로그램의 파일이 아니에요','#f59e0b','')}
+  e.target.value='';
+};
+loadMy();renderMy();
+}
+</script>
+</body>
+</html>
